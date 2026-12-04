@@ -63,6 +63,17 @@ public class TasksController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Перенести задачу в раздел (null — без раздела). Работает и для выполненных задач</summary>
+    [HttpPatch("{id:guid}/section")]
+    [ProducesResponseType(typeof(TaskDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> MoveSection(Guid id, [FromBody] MoveTaskSectionRequest request)
+    {
+        var result = await _tasks.MoveSectionAsync(id, request.SectionId, UserId);
+        if (result.IsNotFound) return NotFound();
+        if (!result.IsSuccess) return BadRequest(new ErrorResponse(result.Error!));
+        return Ok(result.Data);
+    }
+
     /// <summary>Отметить задачу выполненной. Начисляет XP пользователю</summary>
     [HttpPost("{id:guid}/complete")]
     [ProducesResponseType(typeof(TaskDto), StatusCodes.Status200OK)]

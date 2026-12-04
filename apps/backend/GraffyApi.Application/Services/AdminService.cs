@@ -25,21 +25,24 @@ public class AdminService : IAdminService
 
     public async Task<AdminStatsDto> GetStatsAsync()
     {
+        // Гости в статистику не входят.
         var userAggs = await _db.Users
             .AsNoTracking()
+            .Where(u => !u.IsGuest)
             .GroupBy(_ => 1)
             .Select(g => new { Count = g.Count(), XpSum = g.Sum(u => u.Xp) })
             .FirstOrDefaultAsync();
 
-        var totalCompletedTasks = await _db.Tasks.AsNoTracking().CountAsync(t => t.IsCompleted);
+        var totalCompletedTasks = await _db.Tasks.AsNoTracking().CountAsync(t => t.IsCompleted && !t.User.IsGuest);
 
+        // Средняя активность: доля дней со входом за последние 90 дней, в процентах, среди всех пользователей.
         double avgActivity = 0;
         if (userAggs?.Count > 0)
         {
-            avgActivity = await _db.Users
-                .AsNoTracking()
-                .Select(u => u.Tasks.Count(t => t.IsCompleted) + u.Habits.Count)
-                .AverageAsync();
+            var since = DateOnly.FromDateTime(DateTime.UtcNow.Date).AddDays(-(UserMetrics.ActivityWindow - 1));
+            var activeDays = await _db.UserActivityDays.AsNoTracking()
+                .CountAsync(a => a.Day >= since && !_db.Users.Any(u => u.Id == a.UserId && u.IsGuest));
+            avgActivity = activeDays * 100.0 / (userAggs.Count * UserMetrics.ActivityWindow);
         }
 
         return new AdminStatsDto(

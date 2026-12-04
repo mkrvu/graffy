@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using GraffyApi.Contracts;
 using GraffyApi.Data;
+using GraffyApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,8 +15,13 @@ namespace GraffyApi.Controllers;
 public class BadgesController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly IBadgeAwardService _awards;
 
-    public BadgesController(AppDbContext db) => _db = db;
+    public BadgesController(AppDbContext db, IBadgeAwardService awards)
+    {
+        _db = db;
+        _awards = awards;
+    }
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
@@ -26,6 +32,9 @@ public class BadgesController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var userId = UserId;
+        // Досчитываем бейджи при открытии: новые категории и демо-данные гостя иначе ждали бы следующего выполнения.
+        var isGuest = await _db.Users.AnyAsync(u => u.Id == userId && u.IsGuest);
+        await _awards.EvaluateAsync(userId, notify: !isGuest);
         var earned = await _db.UserBadges
             .AsNoTracking()
             .Where(ub => ub.UserId == userId)

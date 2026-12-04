@@ -1,18 +1,22 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useAuthStore } from "@/stores/authStore"
 import { useProfileStore } from "@/stores/profileStore"
-import { ProfileHeader, BadgesTab, StatsPills } from "./_components"
+import { ProfileHeader, BadgesTab, StatsPills, StatsTab } from "./_components"
 import { XPBar } from "@/components"
+
+type Tab = "stats" | "badges"
 
 export default function ProfilePage() {
   const { user } = useAuthStore()
-  const { stats, badges, fetchProfile } = useProfileStore()
+  const { stats, badges, insights, fetchProfile, fetchInsights } = useProfileStore()
+  const [tab, setTab] = useState<Tab>("stats")
 
   useEffect(() => {
     fetchProfile()
-  }, [fetchProfile])
+    fetchInsights()
+  }, [fetchProfile, fetchInsights])
 
   if (!user) return null
 
@@ -25,20 +29,25 @@ export default function ProfilePage() {
       </div>
 
       <div className="mt-4 p-3 bg-[var(--filter-btn-bg)] flex flex-col gap-3 rounded-[20px]">
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled
-            className="flex-1 py-3 rounded-full text-sm font-semibold bg-card-2 text-tertiary opacity-40 cursor-not-allowed"
-          >
-            Статистика
-          </button>
-          <button type="button" className="flex-1 py-3 rounded-full bg-accent text-sm font-medium text-white">
-            Достижения
-          </button>
+        <div className="flex gap-2" role="tablist">
+          {(["stats", "badges"] as Tab[]).map(t => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={
+                "flex-1 py-3 rounded-full text-sm font-medium transition-colors " +
+                (tab === t ? "bg-accent text-white" : "bg-card-2 text-secondary")
+              }
+            >
+              {t === "stats" ? "Статистика" : "Достижения"}
+            </button>
+          ))}
         </div>
 
-        <BadgesTab badges={badges} />
+        {tab === "stats" ? <StatsTab insights={insights} /> : <BadgesTab badges={badges} progress={insights?.progress} />}
       </div>
     </div>
   )

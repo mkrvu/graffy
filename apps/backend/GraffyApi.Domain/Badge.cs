@@ -8,7 +8,10 @@ public enum BadgeCategory
     Discipline,
     Unstoppable,
     Pioneer,
-    Social
+    Social,
+    HabitMaster,
+    IronWord,
+    Heartbeat
 }
 
 public class Badge

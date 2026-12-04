@@ -197,16 +197,18 @@ public class HabitService : IHabitService
         var oldXp = user?.Xp ?? 0;
         var oldStreak = await StatsCalculator.ComputeActivityStreakAsync(_db, userId, DateTime.UtcNow);
 
+        var now = DateTime.UtcNow;
+        var awarded = await XpCalculator.AwardForTodayAsync(_db, userId, habit.Difficulty, habit.XpReward, now);
         _db.HabitCompletions.Add(new HabitCompletion
         {
             Id = Guid.NewGuid(),
             HabitId = habit.Id,
             UserId = userId,
-            CompletedAt = DateTime.UtcNow,
-            XpReward = habit.XpReward
+            CompletedAt = now,
+            XpReward = awarded
         });
 
-        if (user != null) user.Xp += habit.XpReward;
+        if (user != null) user.Xp += awarded;
 
         await _db.SaveChangesAsync();
         await _badges.EvaluateAsync(userId);

@@ -16,7 +16,7 @@ export function StatsPanel() {
 
   const items: { label: string; value: string | number }[] = [
     { label: "Всего пользователей", value: stats.totalUsers },
-    { label: "Средняя активность", value: stats.averageUserActivity.toFixed(1) },
+    { label: "Средняя активность за 90 дней", value: `${stats.averageUserActivity.toFixed(1)}%` },
     { label: "Выполненных задач", value: stats.totalCompletedTasks },
     { label: "Суммарный XP", value: stats.totalXpEarned },
   ]

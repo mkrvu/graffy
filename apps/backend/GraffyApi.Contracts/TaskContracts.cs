@@ -43,3 +43,4 @@ public record TaskSectionDto(
 public record CreateSectionRequest(string Name);
 
 public record UpdateSectionRequest(string Name);
+public record MoveTaskSectionRequest(Guid? SectionId);

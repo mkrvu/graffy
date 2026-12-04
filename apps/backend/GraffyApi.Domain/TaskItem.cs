@@ -10,6 +10,8 @@ public class TaskItem
     public string? Description { get; set; }
     public Difficulty Difficulty { get; set; }
     public int XpReward { get; set; }
+    // Сколько XP реально начислено при выполнении (0 — сверх дневного лимита). null — старые задачи, тогда XpReward.
+    public int? AwardedXp { get; set; }
     public bool IsCompleted { get; set; }
     public DateTime? CompletedAt { get; set; }
     public DateTime? DueDate { get; set; }

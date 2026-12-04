@@ -26,6 +26,8 @@ public static class SchemaUpgrader
             CONSTRAINT "FK_UserActivityDays_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
         )
         """,
+        // v3: дневные лимиты XP
+        """ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "AwardedXp" integer NULL""",
     };
 
     public static async Task UpgradeAsync(AppDbContext db)

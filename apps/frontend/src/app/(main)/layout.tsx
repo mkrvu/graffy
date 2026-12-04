@@ -5,16 +5,32 @@ import { useAuthStore } from "@/stores/authStore"
 import { useThemeStore } from "@/stores/themeStore"
 import { useNotificationStore } from "@/stores/notificationStore"
 import { BottomNav, ToastHost } from "@/components/layout"
+import api from "@/lib/api"
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
-  const { fetchUser, isInitialized, isAuthenticated } = useAuthStore()
-  const { theme } = useThemeStore()
+  const { fetchUser, isInitialized, isAuthenticated, user } = useAuthStore()
+  const { theme, setTheme } = useThemeStore()
+  const themeSynced = useRef(false)
   const pollAndShow = useNotificationStore(s => s.pollAndShow)
   const fetched = useRef(false)
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme)
   }, [theme])
+
+  // Тема хранится у пользователя. При первом входе на этом устройстве после обновления
+  // переносим локальный выбор на сервер, дальше сервер — источник истины.
+  useEffect(() => {
+    if (!user || user.isGuest || themeSynced.current) return
+    themeSynced.current = true
+    const key = `theme_synced_${user.id}`
+    if (localStorage.getItem(key)) {
+      setTheme(user.darkTheme ? "dark" : "light")
+    } else {
+      localStorage.setItem(key, "1")
+      if (!!user.darkTheme !== (theme === "dark")) api.put("/profile/me", { darkTheme: theme === "dark" }).catch(() => {})
+    }
+  }, [user, theme, setTheme])
 
   useEffect(() => {
     if (fetched.current) return

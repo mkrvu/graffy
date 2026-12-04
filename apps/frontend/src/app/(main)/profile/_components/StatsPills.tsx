@@ -27,7 +27,7 @@ export function StatsPills({ stats }: { stats: ProfileStats }) {
         value={stats.totalHabitsCompleted ?? 0}
       />
       <Pill
-        bg="#F23B54"
+        bg="#F33B55"
         icon={<Image src="/fire.svg" alt="reward" width={24} height={26} />}
         value={stats.currentStreak ?? 0}
       />

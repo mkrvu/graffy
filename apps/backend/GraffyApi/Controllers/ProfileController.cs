@@ -25,6 +25,26 @@ public class ProfileController : ControllerBase
 
     /// <summary>Получить профиль текущего пользователя</summary>
     [Authorize]
+    /// <summary>Статистика профиля: стрики, активность, пунктуальность, графики по дням и сферам</summary>
+    [Authorize]
+    [HttpGet("profile/insights")]
+    [ProducesResponseType(typeof(ProfileInsightsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetInsights([FromQuery] int days = 30) => Ok(await _profile.GetInsightsAsync(UserId, days));
+
+    /// <summary>Загрузить обложку профиля. multipart/form-data, поле file</summary>
+    [Authorize]
+    [HttpPost("profile/me/cover")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    [ProducesResponseType(typeof(AvatarUploadResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UploadCover(IFormFile file)
+    {
+        var result = await _profile.UploadCoverAsync(UserId, file.OpenReadStream(), file.Length);
+        if (result.IsNotFound) return NotFound();
+        if (!result.IsSuccess) return BadRequest(new ErrorResponse(result.Error!));
+        return Ok(new AvatarUploadResponse(result.Data!));
+    }
+
     [HttpGet("profile/me")]
     [ProducesResponseType(typeof(ProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

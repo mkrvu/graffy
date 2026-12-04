@@ -9,7 +9,9 @@ public record UpdateProfileRequest(
     string? AvatarUrl,
     string? Bio,
     string? City,
-    string? GraphColor
+    string? GraphColor,
+    string? Name = null,
+    bool? DarkTheme = null
 );
 
 public record BadgeDto(
@@ -43,6 +45,23 @@ public record ProfileStatsDto(
     int TotalHabitsCompleted,
     int CurrentStreak,
     int TotalBadges
+);
+
+public record DayStatDto(string Date, int Xp, int Tasks, int Habits);
+
+public record SphereStatDto(Guid? Id, string Name, string? Emoji, int Tasks, int Habits, int Xp);
+
+// Статистика профиля: стрики, активность, пунктуальность, графики и прогресс к бейджам.
+public record ProfileInsightsDto(
+    int CurrentStreak,
+    int RecordStreak,
+    int ActivityDays,
+    int ActivityWindow,
+    int OnTime,
+    int WithDeadline,
+    List<DayStatDto> Daily,
+    List<SphereStatDto> Spheres,
+    Dictionary<string, int> Progress
 );
 
 public record PublicProfileDto(

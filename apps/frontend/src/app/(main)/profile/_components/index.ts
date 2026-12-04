@@ -1,5 +1,4 @@
 export * from "./BadgesTab"
-export * from "./HistoryTab"
 export * from "./ProfileHeader"
 export * from "../settings/ProfileSettings"
 export * from "./ProfileTabs"

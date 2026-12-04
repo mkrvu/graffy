@@ -60,7 +60,7 @@ public class GraphService : IGraphService
     {
         var tasks = await _db.Tasks.AsNoTracking()
             .Where(t => t.UserId == user.Id && t.IsCompleted && t.CompletedAt != null)
-            .Select(t => new { t.Id, t.Title, t.Difficulty, At = t.CompletedAt!.Value, t.XpReward })
+            .Select(t => new { t.Id, t.Title, t.Difficulty, At = t.CompletedAt!.Value, XpReward = t.AwardedXp ?? t.XpReward })
             .ToListAsync();
         var habits = await _db.HabitCompletions.AsNoTracking()
             .Where(c => c.UserId == user.Id)

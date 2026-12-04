@@ -6,9 +6,11 @@ export type ViewMode = "list" | "board" | "calendar"
 export type SortUrgency = "urgent_first" | "not_urgent_first" | "none"
 export type SortDifficulty = "easy_first" | "hard_first" | "none"
 export type SortTime = "newest_first" | "oldest_first" | "range" | "none"
+export type Period = "all" | "today" | "week" | "month" | "year"
 
 export interface FilterState {
   viewMode: ViewMode
+  period: Period
   showCompleted: boolean
   showDifficulty: boolean
   showSpheres: boolean
@@ -21,6 +23,7 @@ export interface FilterState {
   sortRangeTo: string
 
   setViewMode: (v: ViewMode) => void
+  setPeriod: (v: Period) => void
   setShowCompleted: (v: boolean) => void
   setShowDifficulty: (v: boolean) => void
   setShowSpheres: (v: boolean) => void
@@ -43,6 +46,7 @@ export const useFilterStore = create<FilterState>()(
   persist(
     set => ({
       viewMode: "list",
+      period: "all",
       // По умолчанию выполненные задачи показываются — это позволяет тапнуть по галочке
       // ещё раз и снять отметку выполнения.
       showCompleted: true,
@@ -57,6 +61,7 @@ export const useFilterStore = create<FilterState>()(
       sortRangeTo: "",
 
       setViewMode: v => set({ viewMode: v }),
+      setPeriod: v => set({ period: v }),
       setShowCompleted: v => set({ showCompleted: v }),
       setShowDifficulty: v => set({ showDifficulty: v }),
       setShowSpheres: v => set({ showSpheres: v }),
@@ -82,8 +87,46 @@ export const useFilterStore = create<FilterState>()(
   ),
 )
 
+// Границы периода в локальном времени: сегодня, текущая неделя (пн–вс), месяц, год.
+function periodRange(period: Period, now = new Date()): [Date, Date] | null {
+  if (period === "all") return null
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const end = new Date(start)
+  if (period === "today") end.setDate(end.getDate() + 1)
+  if (period === "week") {
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+    end.setTime(start.getTime())
+    end.setDate(end.getDate() + 7)
+  }
+  if (period === "month") {
+    start.setDate(1)
+    end.setFullYear(start.getFullYear(), start.getMonth() + 1, 1)
+  }
+  if (period === "year") {
+    start.setMonth(0, 1)
+    end.setFullYear(start.getFullYear() + 1, 0, 1)
+  }
+  return [start, end]
+}
+
+// Задача попадает в период, если её дедлайн или дата выполнения в нём.
+export function inPeriod(t: Task, period: Period): boolean {
+  const range = periodRange(period)
+  if (!range) return true
+  const within = (s?: string) => {
+    if (!s) return false
+    const d = new Date(s)
+    return d >= range[0] && d < range[1]
+  }
+  return within(t.dueDate) || (t.isCompleted && within(t.completedAt))
+}
+
 export function applyFilter(tasks: Task[], filter: FilterState, fadingIds?: Set<string>): Task[] {
   let result = [...tasks]
+
+  if (filter.period && filter.period !== "all") {
+    result = result.filter(t => inPeriod(t, filter.period))
+  }
 
   // hide completed (but keep fading-out ones visible briefly)
   if (!filter.showCompleted) {

@@ -13,6 +13,7 @@ public interface ITaskService
     Task<TaskDto?> GetByIdAsync(Guid id, Guid userId);
     Task<ServiceResult<TaskDto>> CreateAsync(CreateTaskRequest request, Guid userId);
     Task<ServiceResult<TaskDto>> UpdateAsync(Guid id, UpdateTaskRequest request, Guid userId);
+    Task<ServiceResult<TaskDto>> MoveSectionAsync(Guid id, Guid? sectionId, Guid userId);
     Task<ServiceResult<TaskDto>> CompleteAsync(Guid id, Guid userId);
     Task<ServiceResult<TaskDto>> UncompleteAsync(Guid id, Guid userId);
     Task<bool> DeleteAsync(Guid id, Guid userId);
@@ -106,6 +107,18 @@ public class TaskService : ITaskService
         return ServiceResult<TaskDto>.Success(MapToDto(task));
     }
 
+    // Перенос в раздел разрешён и для выполненных задач (drag-and-drop на доске).
+    public async Task<ServiceResult<TaskDto>> MoveSectionAsync(Guid id, Guid? sectionId, Guid userId)
+    {
+        var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
+        if (task == null) return ServiceResult<TaskDto>.NotFound();
+        if (sectionId.HasValue && !await _db.TaskSections.AnyAsync(s => s.Id == sectionId && s.UserId == userId))
+            return ServiceResult<TaskDto>.Failure("Раздел не найден");
+        task.SectionId = sectionId;
+        await _db.SaveChangesAsync();
+        return ServiceResult<TaskDto>.Success(MapToDto(task));
+    }
+
     public async Task<ServiceResult<TaskDto>> CompleteAsync(Guid id, Guid userId)
     {
         var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
@@ -116,9 +129,12 @@ public class TaskService : ITaskService
         var oldXp = user?.Xp ?? 0;
         var oldStreak = await StatsCalculator.ComputeActivityStreakAsync(_db, userId, DateTime.UtcNow);
 
+        var now = DateTime.UtcNow;
+        var awarded = await XpCalculator.AwardForTodayAsync(_db, userId, task.Difficulty, task.XpReward, now);
         task.IsCompleted = true;
-        task.CompletedAt = DateTime.UtcNow;
-        if (user != null) user.Xp += task.XpReward;
+        task.CompletedAt = now;
+        task.AwardedXp = awarded;
+        if (user != null) user.Xp += awarded;
 
         await _db.SaveChangesAsync();
         await _badges.EvaluateAsync(userId);
@@ -135,11 +151,13 @@ public class TaskService : ITaskService
         if (task == null) return ServiceResult<TaskDto>.NotFound();
         if (!task.IsCompleted) return ServiceResult<TaskDto>.Failure("Задача не выполнена");
 
+        var refund = task.AwardedXp ?? task.XpReward;
         task.IsCompleted = false;
         task.CompletedAt = null;
+        task.AwardedXp = null;
 
         var user = await _db.Users.FindAsync(userId);
-        if (user != null) user.Xp = Math.Max(0, user.Xp - task.XpReward);
+        if (user != null) user.Xp = Math.Max(0, user.Xp - refund);
 
         await _db.SaveChangesAsync();
         return ServiceResult<TaskDto>.Success(MapToDto(task));

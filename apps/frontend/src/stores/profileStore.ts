@@ -1,17 +1,11 @@
 import { create } from 'zustand'
 import api from '@/lib/api'
-import { ProfileStats, StatsResponse, Badge, BadgeCategory, Task, GraphStats } from '@/types'
+import { ProfileStats, Badge, BadgeCategory, BADGE_CATEGORY_INFO, ProfileInsights } from '@/types'
 
 // Бэк отдаёт категорию в PascalCase (Discipline), на фронте — UPPER_SNAKE (DISCIPLINE).
-const CATEGORY_FROM_API: Record<string, BadgeCategory> = {
-  TaskMaster: 'TASK_MASTER',
-  Terminator: 'TERMINATOR',
-  XpHunter: 'XP_HUNTER',
-  Discipline: 'DISCIPLINE',
-  Unstoppable: 'UNSTOPPABLE',
-  Pioneer: 'PIONEER',
-  Social: 'SOCIAL',
-}
+const CATEGORY_FROM_API: Record<string, BadgeCategory> = Object.fromEntries(
+  (Object.keys(BADGE_CATEGORY_INFO) as BadgeCategory[]).map(k => [BADGE_CATEGORY_INFO[k].api, k]),
+)
 
 function normalizeBadge(b: Badge): Badge {
   const fromApi = CATEGORY_FROM_API[b.category as unknown as string]
@@ -20,27 +14,29 @@ function normalizeBadge(b: Badge): Badge {
 
 interface ProfileState {
   stats: ProfileStats | null
-  statsResponse: StatsResponse | null
-  graphStats: GraphStats | null
+  insights: ProfileInsights | null
   badges: Badge[]
-  history: Task[]
   isLoading: boolean
   error: string | null
   fetchProfile: () => Promise<void>
-  fetchStats: () => Promise<void>
-  fetchGraphStats: () => Promise<void>
+  fetchInsights: (days?: number) => Promise<void>
   fetchBadges: () => Promise<void>
-  fetchHistory: () => Promise<void>
   uploadAvatar: (file: File) => Promise<string>
+  uploadCover: (file: File) => Promise<string>
   clearError: () => void
+}
+
+const upload = async (path: string, file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await api.post<{ avatarUrl: string }>(path, form, { headers: { 'Content-Type': undefined } })
+  return data.avatarUrl
 }
 
 export const useProfileStore = create<ProfileState>((set) => ({
   stats: null,
-  statsResponse: null,
-  graphStats: null,
+  insights: null,
   badges: [],
-  history: [],
   isLoading: false,
   error: null,
 
@@ -57,21 +53,12 @@ export const useProfileStore = create<ProfileState>((set) => ({
     }
   },
 
-  fetchStats: async () => {
+  fetchInsights: async (days = 30) => {
     try {
-      const { data } = await api.get<StatsResponse>('/profile/stats/detailed')
-      set({ statsResponse: data })
+      const { data } = await api.get<ProfileInsights>('/profile/insights', { params: { days } })
+      set({ insights: data })
     } catch {
       set({ error: 'Не удалось загрузить статистику' })
-    }
-  },
-
-  fetchGraphStats: async () => {
-    try {
-      const { data } = await api.get<GraphStats>('/graph/stats')
-      set({ graphStats: data })
-    } catch {
-      set({ error: 'Не удалось загрузить данные графика' })
     }
   },
 
@@ -84,23 +71,8 @@ export const useProfileStore = create<ProfileState>((set) => ({
     }
   },
 
-  fetchHistory: async () => {
-    try {
-      const { data } = await api.get<Task[]>('/profile/history')
-      set({ history: data })
-    } catch {
-      set({ error: 'Не удалось загрузить историю' })
-    }
-  },
-
-  uploadAvatar: async (file) => {
-    const form = new FormData()
-    form.append('file', file)
-    const { data } = await api.post<{ avatarUrl: string }>('/profile/me/avatar', form, {
-      headers: { 'Content-Type': undefined },
-    })
-    return data.avatarUrl
-  },
+  uploadAvatar: file => upload('/profile/me/avatar', file),
+  uploadCover: file => upload('/profile/me/cover', file),
 
   clearError: () => set({ error: null }),
 }))

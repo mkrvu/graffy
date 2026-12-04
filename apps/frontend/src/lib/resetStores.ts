@@ -11,10 +11,8 @@ export function resetUserStores() {
   useClanStore.setState({ myClan: null, isInitialized: false, isLoading: false, error: null })
   useProfileStore.setState({
     stats: null,
-    statsResponse: null,
-    graphStats: null,
+    insights: null,
     badges: [],
-    history: [],
     isLoading: false,
     error: null,
   })

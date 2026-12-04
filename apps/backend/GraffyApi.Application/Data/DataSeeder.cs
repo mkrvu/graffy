@@ -108,7 +108,7 @@ public static class DataSeeder
         admin.Xp += xpAccumulated;
         await db.SaveChangesAsync();
 
-        // Ручные бейджи (Pioneer + Social) — админ-тестировщик «всё видел».
+        // Ручные бейджи (Pioneer) — админ-тестировщик «всё видел».
         var manual = await db.Badges.Where(b => b.ManualOnly).ToListAsync();
         var owned = await db.UserBadges.Where(ub => ub.UserId == admin.Id).Select(ub => ub.BadgeId).ToListAsync();
         var ownedSet = owned.ToHashSet();
@@ -149,41 +149,54 @@ public static class DataSeeder
         var baseUrl = (config["STATIC_BASE_URL"] ?? string.Empty).TrimEnd('/');
         string Icon(string code) => $"{baseUrl}/badges/{code}.png";
 
-        var catalog = new (string Code, string Title, string Desc, BadgeCategory Cat, int Tier, int Req, bool Manual, string Icon)[]
+        // Каталог по ТЗ. Коды старых бейджей сохранены, чтобы выданные бейджи остались у пользователей.
+        // Иконки есть не для всех кодов: фронт показывает заглушку, если картинки нет.
+        var catalog = new (string Code, string Title, string Desc, BadgeCategory Cat, int Tier, int Req, bool Manual, string? Icon)[]
         {
-            // TASK_MASTER — выполнить N задач любого типа
-            ("task_master_t1", "Мастер задач",  "Выполнить 50 задач любого типа",   BadgeCategory.TaskMaster,   1,    50, false, Icon("task_master_t1")),
-            ("task_master_t2", "Мастер задач",  "Выполнить 500 задач любого типа",  BadgeCategory.TaskMaster,   2,   500, false, Icon("task_master_t2")),
-            ("task_master_t3", "Мастер задач",  "Выполнить 1000 задач любого типа", BadgeCategory.TaskMaster,   3,  1000, false, Icon("task_master_t3")),
+            ("task_master_t1", "Двигатель прогресса", "Выполнить 50 задач",   BadgeCategory.TaskMaster, 1,   50, false, Icon("task_master_t1")),
+            ("task_master_t2", "Двигатель прогресса", "Выполнить 500 задач",  BadgeCategory.TaskMaster, 2,  500, false, Icon("task_master_t2")),
+            ("task_master_t3", "Двигатель прогресса", "Выполнить 1000 задач", BadgeCategory.TaskMaster, 3, 1000, false, Icon("task_master_t3")),
 
-            // TERMINATOR — заработать XP за месяц
-            ("terminator_t1",  "Терминатор",    "Заработать +1000 XP за месяц",     BadgeCategory.Terminator,   1,  1000, false, Icon("terminator_t1")),
-            ("terminator_t2",  "Терминатор",    "Заработать +2000 XP за месяц",     BadgeCategory.Terminator,   2,  2000, false, Icon("terminator_t2")),
-            ("terminator_t3",  "Терминатор",    "Заработать +5000 XP за месяц",     BadgeCategory.Terminator,   3,  5000, false, Icon("terminator_t3")),
+            ("discipline_t1", "Марафонец", "Серия 7 дней подряд с выполненной задачей или привычкой",   BadgeCategory.Discipline, 1,   7, false, Icon("discipline_t1")),
+            ("discipline_t2", "Марафонец", "Серия 30 дней подряд с выполненной задачей или привычкой",  BadgeCategory.Discipline, 2,  30, false, Icon("discipline_t2")),
+            ("discipline_t3", "Марафонец", "Серия 180 дней подряд с выполненной задачей или привычкой", BadgeCategory.Discipline, 3, 180, false, Icon("discipline_t3")),
 
-            // XP_HUNTER — суммарно накопить XP
-            ("xp_hunter_t1",   "XP-Охотник",    "Накопить 3000 XP",                 BadgeCategory.XpHunter,     1,  3000, false, Icon("xp_hunter_t1")),
-            ("xp_hunter_t2",   "XP-Охотник",    "Накопить 10 000 XP",               BadgeCategory.XpHunter,     2, 10000, false, Icon("xp_hunter_t2")),
-            ("xp_hunter_t3",   "XP-Охотник",    "Накопить 30 000 XP",               BadgeCategory.XpHunter,     3, 30000, false, Icon("xp_hunter_t3")),
+            ("habit_master_t1", "Мастер привычек", "150 выполнений привычек",  BadgeCategory.HabitMaster, 1,  150, false, null),
+            ("habit_master_t2", "Мастер привычек", "1500 выполнений привычек", BadgeCategory.HabitMaster, 2, 1500, false, null),
+            ("habit_master_t3", "Мастер привычек", "3000 выполнений привычек", BadgeCategory.HabitMaster, 3, 3000, false, null),
 
-            // DISCIPLINE — стрик дней с минимум 1 выполненной задачей
-            ("discipline_t1",  "Дисциплина",    "Серия 7 дней — минимум 1 задача/привычка в день",   BadgeCategory.Discipline,  1,  7, false, Icon("discipline_t1")),
-            ("discipline_t2",  "Дисциплина",    "Серия 30 дней — минимум 1 задача/привычка в день",  BadgeCategory.Discipline,  2, 30, false, Icon("discipline_t2")),
-            ("discipline_t3",  "Дисциплина",    "Серия 90 дней — минимум 1 задача/привычка в день",  BadgeCategory.Discipline,  3, 90, false, Icon("discipline_t3")),
+            ("iron_word_t1", "Железное слово", "30 дней подряд выполнять одну привычку",  BadgeCategory.IronWord, 1,  30, false, null),
+            ("iron_word_t2", "Железное слово", "90 дней подряд выполнять одну привычку",  BadgeCategory.IronWord, 2,  90, false, null),
+            ("iron_word_t3", "Железное слово", "180 дней подряд выполнять одну привычку", BadgeCategory.IronWord, 3, 180, false, null),
 
-            // UNSTOPPABLE — достичь уровня
-            ("unstoppable_t1", "Напролом",      "Достичь 1-го уровня",              BadgeCategory.Unstoppable,  1,  1, false, Icon("unstoppable_t1")),
-            ("unstoppable_t2", "Напролом",      "Достичь 7-го уровня",              BadgeCategory.Unstoppable,  2,  7, false, Icon("unstoppable_t2")),
-            ("unstoppable_t3", "Напролом",      "Достичь 10-го уровня",             BadgeCategory.Unstoppable,  3, 10, false, Icon("unstoppable_t3")),
+            ("terminator_t1", "Терминатор", "Заработать 1000 XP за месяц", BadgeCategory.Terminator, 1, 1000, false, Icon("terminator_t1")),
+            ("terminator_t2", "Терминатор", "Заработать 2000 XP за месяц", BadgeCategory.Terminator, 2, 2000, false, Icon("terminator_t2")),
+            ("terminator_t3", "Терминатор", "Заработать 5000 XP за месяц", BadgeCategory.Terminator, 3, 5000, false, Icon("terminator_t3")),
 
-            // PIONEER — без логики, только наличие (выдаётся вручную админом)
-            ("pioneer",        "Первооткрыватель", "Особый бейдж для тестировщиков", BadgeCategory.Pioneer,    1,  0, true,  Icon("pioneer")),
+            ("xp_hunter_t1", "XP-охотник", "Накопить 500 XP",    BadgeCategory.XpHunter, 1,   500, false, Icon("xp_hunter_t1")),
+            ("xp_hunter_t2", "XP-охотник", "Накопить 1000 XP",   BadgeCategory.XpHunter, 2,  1000, false, Icon("xp_hunter_t2")),
+            ("xp_hunter_t3", "XP-охотник", "Накопить 10 000 XP", BadgeCategory.XpHunter, 3, 10000, false, Icon("xp_hunter_t3")),
 
-            // SOCIAL — рефералы (логики автовыдачи пока нет — соц-фич нет)
-            ("social_t1",      "Душа компании", "Пригласить 1 пользователя",        BadgeCategory.Social,       1,  1, true,  Icon("social_t1")),
-            ("social_t2",      "Душа компании", "Пригласить 3 пользователей",       BadgeCategory.Social,       2,  3, true,  Icon("social_t2")),
-            ("social_t3",      "Душа компании", "Пригласить 10 пользователей",      BadgeCategory.Social,       3, 10, true,  Icon("social_t3")),
+            ("unstoppable_t1", "Напролом", "Достичь 1-го уровня",  BadgeCategory.Unstoppable, 1,  1, false, Icon("unstoppable_t1")),
+            ("unstoppable_t2", "Напролом", "Достичь 7-го уровня",  BadgeCategory.Unstoppable, 2,  7, false, Icon("unstoppable_t2")),
+            ("unstoppable_t3", "Напролом", "Достичь 10-го уровня", BadgeCategory.Unstoppable, 3, 10, false, Icon("unstoppable_t3")),
+
+            ("heartbeat_t1", "Сердце бьётся", "Активность 90%+ в течение 10 дней", BadgeCategory.Heartbeat, 1, 10, false, null),
+            ("heartbeat_t2", "Сердце бьётся", "Активность 90%+ в течение 30 дней", BadgeCategory.Heartbeat, 2, 30, false, null),
+            ("heartbeat_t3", "Сердце бьётся", "Активность 90%+ в течение 60 дней", BadgeCategory.Heartbeat, 3, 60, false, null),
+
+            ("pioneer", "Первооткрыватель", "Особый бейдж, выдаётся вручную", BadgeCategory.Pioneer, 1, 0, true, Icon("pioneer")),
         };
+
+        // «Душа компании» в ТЗ нет — убираем из каталога вместе с выдачами.
+        var obsolete = await db.Badges.Where(x => x.Code.StartsWith("social_")).ToListAsync();
+        if (obsolete.Count > 0)
+        {
+            var ids = obsolete.Select(x => x.Id).ToList();
+            db.UserBadges.RemoveRange(db.UserBadges.Where(ub => ids.Contains(ub.BadgeId)));
+            db.Badges.RemoveRange(obsolete);
+            await db.SaveChangesAsync();
+        }
 
         var existing = await db.Badges.ToDictionaryAsync(b => b.Code);
         foreach (var (code, title, desc, cat, tier, req, manual, icon) in catalog)

@@ -8,7 +8,7 @@ public interface IBadgeAwardService
 {
     // Пересчитать метрики пользователя и выдать недостающие бейджи с автовыдачей.
     // Идемпотентно — повторный вызов не выдаст бейдж второй раз.
-    Task EvaluateAsync(Guid userId);
+    Task EvaluateAsync(Guid userId, bool notify = true);
 }
 
 public class BadgeAwardService : IBadgeAwardService
@@ -22,28 +22,13 @@ public class BadgeAwardService : IBadgeAwardService
         _notifications = notifications;
     }
 
-    public async Task EvaluateAsync(Guid userId)
+    public async Task EvaluateAsync(Guid userId, bool notify = true)
     {
         var user = await _db.Users.FindAsync(userId);
         if (user == null) return;
 
         var now = DateTime.UtcNow;
-        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-
-        // Метрики
-        var taskCount = await _db.Tasks.CountAsync(t => t.UserId == userId && t.IsCompleted);
-        var totalXp = user.Xp;
-        var level = LevelCalculator.GetLevel(totalXp);
-
-        var monthlyTaskXp = await _db.Tasks
-            .Where(t => t.UserId == userId && t.IsCompleted && t.CompletedAt >= monthStart)
-            .SumAsync(t => (int?)t.XpReward) ?? 0;
-        var monthlyHabitXp = await _db.HabitCompletions
-            .Where(h => h.UserId == userId && h.CompletedAt >= monthStart)
-            .SumAsync(h => (int?)h.XpReward) ?? 0;
-        var monthlyXp = monthlyTaskXp + monthlyHabitXp;
-
-        var streak = await StatsCalculator.ComputeActivityStreakAsync(_db, userId, now);
+        var m = await UserMetrics.ComputeAsync(_db, userId, now);
 
         // Бейджи с автовыдачей (manual = false). Pioneer / Social — только админом.
         var ownedBadgeIds = await _db.UserBadges
@@ -62,11 +47,14 @@ public class BadgeAwardService : IBadgeAwardService
 
             var metric = badge.Category switch
             {
-                BadgeCategory.TaskMaster   => taskCount,
-                BadgeCategory.XpHunter     => totalXp,
-                BadgeCategory.Unstoppable  => level,
-                BadgeCategory.Discipline   => streak,
-                BadgeCategory.Terminator   => monthlyXp,
+                BadgeCategory.TaskMaster   => m.TasksDone,
+                BadgeCategory.XpHunter     => user.Xp,
+                BadgeCategory.Unstoppable  => m.Level,
+                BadgeCategory.Discipline   => m.RecordStreak,
+                BadgeCategory.Terminator   => m.MonthlyXp,
+                BadgeCategory.HabitMaster  => m.HabitDays,
+                BadgeCategory.IronWord     => m.IronWord,
+                BadgeCategory.Heartbeat    => m.HeartbeatDays,
                 _ => -1
             };
 
@@ -88,6 +76,7 @@ public class BadgeAwardService : IBadgeAwardService
 
         // Тосты — только после успешного коммита. Если SaveChanges упадёт, юзер не увидит
         // уведомления о бейдже, которого нет в БД.
+        if (!notify) return;
         foreach (var badge in awarded)
         {
             await _notifications.PushBadgeAwardedAsync(

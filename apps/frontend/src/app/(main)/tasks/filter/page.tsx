@@ -34,6 +34,8 @@ export default function FilterPage() {
   const {
     viewMode,
     setViewMode,
+    period,
+    setPeriod,
     showCompleted,
     setShowCompleted,
     showDifficulty,
@@ -166,6 +168,29 @@ export default function FilterPage() {
               onRangeChange={(f, t) => setSortRange(f, t)}
             />
           </div>
+        </Section>
+
+        <Section title="Период">
+          <div className="flex flex-wrap gap-2 px-1 py-1">
+            {([
+              ["all", "Все"],
+              ["today", "Сегодня"],
+              ["week", "Неделя"],
+              ["month", "Месяц"],
+              ["year", "Год"],
+            ] as const).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => setPeriod(v)}
+                aria-pressed={period === v}
+                className="h-9 px-4 rounded-full text-[13px] font-medium transition-colors"
+                style={period === v ? { background: "var(--accent)", color: "#fff" } : { background: "var(--filter-btn-bg)", color: "var(--fg-secondary)" }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[12px] text-tertiary px-1">Задачи с дедлайном или выполнением в выбранном периоде.</p>
         </Section>
 
         <Section title="Элементы">

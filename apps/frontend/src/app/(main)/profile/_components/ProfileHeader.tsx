@@ -13,7 +13,7 @@ import { ClanLogo } from "../clan/_components/ClanLogo"
 
 export function ProfileHeader() {
   const { user, updateUser } = useAuthStore()
-  const { uploadAvatar } = useProfileStore()
+  const { uploadAvatar, uploadCover } = useProfileStore()
   const { myClan, isInitialized: clanInitialized, fetchMy } = useClanStore()
   const router = useRouter()
   const { theme } = useThemeStore()
@@ -21,6 +21,8 @@ export function ProfileHeader() {
 
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const coverRef = useRef<HTMLInputElement>(null)
+  const [coverUploading, setCoverUploading] = useState(false)
 
   useEffect(() => {
     if (!clanInitialized) fetchMy()
@@ -28,17 +30,32 @@ export function ProfileHeader() {
 
   if (!user) return null
 
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const checkFile = (file: File) => {
     if (file.size > 5 * 1024 * 1024) {
       alert("Максимальный размер: 5 МБ")
-      return
+      return false
     }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       alert("Допустимые форматы: JPEG, PNG, WebP")
-      return
+      return false
     }
+    return true
+  }
+
+  const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !checkFile(file)) return
+    setCoverUploading(true)
+    try {
+      const url = await uploadCover(file)
+      updateUser({ ...user, coverUrl: url })
+    } catch {}
+    setCoverUploading(false)
+  }
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !checkFile(file)) return
     setUploading(true)
     try {
       const url = await uploadAvatar(file)
@@ -59,12 +76,36 @@ export function ProfileHeader() {
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="relative w-full h-[223px]">
-        <div className="absolute inset-x-0 top-0 h-[195px] rounded-3xl" style={{ background: bgGradient }} />
+        <div className="absolute inset-x-0 top-0 h-[195px] rounded-3xl overflow-hidden" style={{ background: bgGradient }}>
+          {user.coverUrl && (
+            <>
+              <img src={user.coverUrl} alt="" className="w-full h-full object-cover" />
+              <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 45%, var(--bg) 100%)" }} />
+            </>
+          )}
+          {coverUploading && (
+            <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+        </div>
+
+        {!user.isGuest && (
+          <button
+            onClick={() => coverRef.current?.click()}
+            className="absolute top-3.5 left-4 z-10 h-8 px-3 rounded-full text-[12px] font-medium backdrop-blur bg-white/70 text-[#454545]"
+            aria-label="Сменить обложку"
+          >
+            Обложка
+          </button>
+        )}
+        <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleCoverChange} />
 
         <button onClick={() => router.push("/profile/settings")} className="absolute top-4 right-5 z-10">
           <Image src="/settings.svg" alt="" width={20} height={20} />
         </button>
 
+        {user.city && (
         <div
           className={cn(
             "absolute top-[120px] gap-4 left-[64.4%]",
@@ -75,9 +116,10 @@ export function ProfileHeader() {
         >
           <Image src="/geo.svg" alt="geo" width={10} height={12} />
           <span className={cn("text-[11px] font-semibold", isDark ? "text-white" : "text-[#454545]")}>
-            {user.city ?? "Казань"}
+            {user.city}
           </span>
         </div>
+        )}
 
         <div className="flex h-[155px] mt-[68px]">
           <button
@@ -145,9 +187,10 @@ export function ProfileHeader() {
             onChange={handleAvatarChange}
           />
 
-          <div className="flex-1 ml-5 relative z-10 pt-[97px] flex flex-col gap-4">
-            <span className="text-primary font-medium text-xl leading-[14px]">@{user.username}</span>
-            <span className="text-tertiary font-medium text-sm leading-4">{user.bio}</span>
+          <div className="flex-1 min-w-0 ml-5 relative z-10 pt-[84px] flex flex-col gap-1.5">
+            {user.name && <span className="text-primary font-semibold text-xl leading-6 truncate">{user.name}</span>}
+            <span className={cn("font-medium leading-5 truncate", user.name ? "text-tertiary text-sm" : "text-primary text-xl")}>@{user.username}</span>
+            {user.bio && <span className="text-tertiary font-medium text-sm leading-4 line-clamp-2">{user.bio}</span>}
           </div>
         </div>
       </div>

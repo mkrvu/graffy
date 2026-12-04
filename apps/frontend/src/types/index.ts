@@ -10,6 +10,9 @@ export type BadgeCategory =
   | "UNSTOPPABLE"
   | "PIONEER"
   | "SOCIAL"
+  | "HABIT_MASTER"
+  | "IRON_WORD"
+  | "HEARTBEAT"
 
 export interface User {
   id: string
@@ -225,19 +228,52 @@ export interface AdminUser {
   habitCount: number
 }
 
-export const BADGE_CATEGORY_INFO: Record<BadgeCategory, { name: string; description: string }> = {
-  TASK_MASTER: { name: "Мастер задач", description: "За выполнение задач" },
-  TERMINATOR: { name: "Терминатор", description: "За XP, заработанный за месяц" },
-  XP_HUNTER: { name: "XP-Охотник", description: "За суммарное накопление опыта" },
-  DISCIPLINE: { name: "Дисциплина", description: "За серии дней с выполненной задачей" },
-  UNSTOPPABLE: { name: "Напролом", description: "За достижение уровня" },
-  PIONEER: { name: "Первооткрыватель", description: "Особый бейдж для тестировщиков" },
-  SOCIAL: { name: "Душа компании", description: "За приглашение пользователей" },
+export const BADGE_CATEGORY_INFO: Record<BadgeCategory, { name: string; description: string; api: string }> = {
+  TASK_MASTER: { name: "Двигатель прогресса", description: "Выполненные задачи", api: "TaskMaster" },
+  DISCIPLINE: { name: "Марафонец", description: "Рекордная серия дней", api: "Discipline" },
+  HABIT_MASTER: { name: "Мастер привычек", description: "Выполнения привычек", api: "HabitMaster" },
+  IRON_WORD: { name: "Железное слово", description: "Дней подряд одной привычки", api: "IronWord" },
+  TERMINATOR: { name: "Терминатор", description: "XP за этот месяц", api: "Terminator" },
+  XP_HUNTER: { name: "XP-охотник", description: "Всего XP", api: "XpHunter" },
+  UNSTOPPABLE: { name: "Напролом", description: "Уровень", api: "Unstoppable" },
+  HEARTBEAT: { name: "Сердце бьётся", description: "Дней с активностью 90%+", api: "Heartbeat" },
+  PIONEER: { name: "Первооткрыватель", description: "Выдаётся вручную", api: "Pioneer" },
+  SOCIAL: { name: "Душа компании", description: "", api: "Social" },
 }
 
 export const DIFFICULTY_INFO: Record<TaskDifficulty, { label: string; xp: number; color: string }> = {
-  TRIVIAL: { label: "Тривиальная", xp: 5, color: "#9CA3AF" },
-  EASY: { label: "Лёгкая", xp: 10, color: "#34D399" },
-  MEDIUM: { label: "Средняя", xp: 20, color: "#FBBF24" },
-  HARD: { label: "Сложная", xp: 40, color: "#F87171" },
+  TRIVIAL: { label: "Пустяк", xp: 5, color: "#9CA3AF" },
+  EASY: { label: "Легко", xp: 10, color: "#34D399" },
+  MEDIUM: { label: "Средне", xp: 25, color: "#FBBF24" },
+  HARD: { label: "Сложно", xp: 50, color: "#F87171" },
+}
+
+export interface DayStat {
+  date: string
+  xp: number
+  tasks: number
+  habits: number
+}
+
+export interface SphereStat {
+  id?: string | null
+  name: string
+  emoji?: string | null
+  tasks: number
+  habits: number
+  xp: number
+}
+
+// GET /profile/insights
+export interface ProfileInsights {
+  currentStreak: number
+  recordStreak: number
+  activityDays: number
+  activityWindow: number
+  onTime: number
+  withDeadline: number
+  daily: DayStat[]
+  spheres: SphereStat[]
+  // Прогресс к бейджам по категориям (ключи в PascalCase, как на бэке).
+  progress: Record<string, number>
 }
