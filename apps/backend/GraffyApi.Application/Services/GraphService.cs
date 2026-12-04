@@ -1,14 +1,19 @@
 using GraffyApi.Contracts;
 using GraffyApi.Data;
+using GraffyApi.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace GraffyApi.Services;
 
 public interface IGraphService
 {
-    Task<GraphResponse> GetPersonalGraphAsync(Guid userId);
-    Task<object> GetUsersGraphAsync();
+    Task<PersonalGraphDto?> GetPersonalAsync(Guid userId);
+    Task<ServiceResultGraph<PersonalGraphDto>> GetUserForViewerAsync(Guid viewerId, Guid userId);
+    Task<ClanGraphDto?> GetClanAsync(Guid userId);
+    Task<GlobalMapDto> GetGlobalAsync(Guid viewerId);
 }
+
+public record ServiceResultGraph<T>(T? Data, bool Forbidden);
 
 public class GraphService : IGraphService
 {
@@ -16,118 +21,129 @@ public class GraphService : IGraphService
 
     public GraphService(AppDbContext db) => _db = db;
 
-    public async Task<GraphResponse> GetPersonalGraphAsync(Guid userId)
+    private static string D(DateTime d) => d.ToString("yyyy-MM-dd");
+
+    public async Task<PersonalGraphDto?> GetPersonalAsync(Guid userId)
     {
-        var user = await _db.Users
-            .AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => new { u.Id, u.Nickname, u.GraphColor, u.Xp })
-            .FirstOrDefaultAsync();
-        if (user == null) return new GraphResponse([], []);
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null) return null;
+        var clan = await _db.ClanMembers.AsNoTracking().Where(m => m.UserId == userId)
+            .Select(m => new { m.Clan.Id, m.Clan.Name, m.Clan.Color }).FirstOrDefaultAsync();
+        return await BuildAsync(user, clan?.Id, clan?.Name, clan?.Color);
+    }
 
-        var completedTasks = await _db.Tasks
-            .AsNoTracking()
-            .Where(t => t.UserId == userId && t.IsCompleted && t.CompletedAt.HasValue)
-            .Select(t => new { t.Id, t.Title, t.XpReward, t.CompletedAt })
-            .ToListAsync();
-
-        var habitCompletions = await _db.HabitCompletions
-            .AsNoTracking()
-            .Where(hc => hc.UserId == userId)
-            .Select(hc => new { hc.Id, hc.CompletedAt, hc.XpReward, HabitTitle = hc.Habit.Title })
-            .ToListAsync();
-
-        var tasksByDay = completedTasks
-            .GroupBy(t => t.CompletedAt!.Value.Date)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        var habitsByDay = habitCompletions
-            .GroupBy(hc => hc.CompletedAt.Date)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        var activityDays = new HashSet<DateTime>(tasksByDay.Keys.Concat(habitsByDay.Keys));
-        if (activityDays.Count == 0) return new GraphResponse([], []);
-
-        var minDate = activityDays.Min();
-        minDate = minDate.AddDays(-(minDate.Day - 1));
-        var maxDate = new DateTime(activityDays.Max().Year, activityDays.Max().Month,
-            DateTime.DaysInMonth(activityDays.Max().Year, activityDays.Max().Month));
-
-        var nodes = new List<GraphNodeDto>();
-        var links = new List<GraphLinkDto>();
-        var userNodeId = $"user-{user.Id}";
-        nodes.Add(new GraphNodeDto(userNodeId, "user", user.Nickname, user.GraphColor, user.Xp, "circle"));
-
-        for (var m = new DateTime(minDate.Year, minDate.Month, 1); m <= maxDate; m = m.AddMonths(1))
+    // Чужой граф видно участникам одного клана.
+    public async Task<ServiceResultGraph<PersonalGraphDto>> GetUserForViewerAsync(Guid viewerId, Guid userId)
+    {
+        if (viewerId != userId)
         {
-            var monthKey = $"month-{m.Year}-{m.Month:D2}";
-            nodes.Add(new GraphNodeDto(monthKey, "month", m.ToString("MMM yyyy"), user.GraphColor, 0, "rounded-rect"));
-            links.Add(new GraphLinkDto(userNodeId, monthKey));
+            var viewerClan = await _db.ClanMembers.Where(m => m.UserId == viewerId).Select(m => (Guid?)m.ClanId).FirstOrDefaultAsync();
+            var targetClan = await _db.ClanMembers.Where(m => m.UserId == userId).Select(m => (Guid?)m.ClanId).FirstOrDefaultAsync();
+            if (viewerClan == null || viewerClan != targetClan) return new(null, true);
+        }
+        return new(await GetPersonalAsync(userId), false);
+    }
 
-            var daysInMonth = DateTime.DaysInMonth(m.Year, m.Month);
-            for (var day = 1; day <= daysInMonth; day++)
-            {
-                var date = new DateTime(m.Year, m.Month, day);
-                var dayKey = $"day-{date:yyyy-MM-dd}";
+    public async Task<ClanGraphDto?> GetClanAsync(Guid userId)
+    {
+        var membership = await _db.ClanMembers.AsNoTracking().Include(m => m.Clan).FirstOrDefaultAsync(m => m.UserId == userId);
+        if (membership == null) return null;
+        var clan = membership.Clan;
+        var users = await _db.ClanMembers.AsNoTracking().Where(m => m.ClanId == clan.Id)
+            .OrderBy(m => m.JoinedAt).Select(m => m.User).ToListAsync();
+        var members = new List<PersonalGraphDto>();
+        foreach (var u in users) members.Add(await BuildAsync(u, clan.Id, clan.Name, clan.Color));
+        return new ClanGraphDto(clan.Id, clan.Name, clan.Color, members);
+    }
 
-                var dayTasks = tasksByDay.GetValueOrDefault(date, []);
-                var dayHabits = habitsByDay.GetValueOrDefault(date, []);
-                var dayXp = dayTasks.Sum(t => t.XpReward) + dayHabits.Sum(hc => hc.XpReward);
+    private async Task<PersonalGraphDto> BuildAsync(User user, Guid? clanId, string? clanName, string? clanColor)
+    {
+        var tasks = await _db.Tasks.AsNoTracking()
+            .Where(t => t.UserId == user.Id && t.IsCompleted && t.CompletedAt != null)
+            .Select(t => new { t.Id, t.Title, t.Difficulty, At = t.CompletedAt!.Value, t.XpReward })
+            .ToListAsync();
+        var habits = await _db.HabitCompletions.AsNoTracking()
+            .Where(c => c.UserId == user.Id)
+            .Select(c => new { c.Id, c.HabitId, c.Habit.Title, c.Habit.Difficulty, At = c.CompletedAt, c.XpReward })
+            .ToListAsync();
 
-                var dayColor = dayXp > 0 ? InterpolateColor(user.GraphColor, dayXp) : "#1e293b";
-                nodes.Add(new GraphNodeDto(dayKey, "day", date.ToString("dd"), dayColor, dayXp, "square"));
-                links.Add(new GraphLinkDto(monthKey, dayKey));
+        var items = tasks.Select(t => new GraphItemDto(t.Id.ToString(), t.Id.ToString(), "t", t.Title, (int)t.Difficulty, D(t.At), t.XpReward))
+            .Concat(habits.Select(h => new GraphItemDto(h.Id.ToString(), h.HabitId.ToString(), "h", h.Title, (int)h.Difficulty, D(h.At), h.XpReward)))
+            .OrderBy(i => i.Date)
+            .ToList();
 
-                foreach (var task in dayTasks)
-                {
-                    nodes.Add(new GraphNodeDto($"task-{task.Id}", "task", task.Title, "#22c55e", task.XpReward, "rounded-rect"));
-                    links.Add(new GraphLinkDto(dayKey, $"task-{task.Id}"));
-                }
+        var today = DateTime.UtcNow.Date;
+        var (rec, cur) = Streaks(items.Select(i => i.Date), today);
+        var created = user.CreatedAt.Date;
+        // Граф растёт с регистрации, но если история старше (демо, перенос) — с первой записи.
+        if (items.Count > 0 && DateTime.Parse(items[0].Date) < created) created = DateTime.Parse(items[0].Date);
+        var growth = Math.Max(1, (today - created).Days + 1);
 
-                foreach (var hc in dayHabits)
-                {
-                    nodes.Add(new GraphNodeDto($"habit-{hc.Id}", "habit", hc.HabitTitle ?? "Привычка", "#3b82f6", hc.XpReward, "diamond"));
-                    links.Add(new GraphLinkDto(dayKey, $"habit-{hc.Id}"));
-                }
-            }
+        var stats = new GraphStatsDto(user.Xp, tasks.Count, habits.Count, growth, rec, cur);
+        var color = clanColor ?? GraphPalette.Normalize(user.GraphColor);
+        return new PersonalGraphDto(
+            new GraphUserDto(user.Id, user.Nickname, user.AvatarUrl, color, created, clanId, clanName),
+            items, stats, D(today));
+    }
+
+    // Рекорд и текущий стрик: дни подряд хотя бы с одним выполнением. Текущий заканчивается сегодня или вчера.
+    public static (int Record, int Current) Streaks(IEnumerable<string> dates, DateTime today)
+    {
+        var days = dates.Distinct().Select(DateTime.Parse).OrderBy(d => d).ToList();
+        int rec = 0, run = 0;
+        DateTime? prev = null;
+        foreach (var d in days)
+        {
+            run = prev != null && prev.Value.AddDays(1) == d ? run + 1 : 1;
+            rec = Math.Max(rec, run);
+            prev = d;
+        }
+        var set = days.ToHashSet();
+        var c = set.Contains(today) ? today : today.AddDays(-1);
+        var cur = 0;
+        while (set.Contains(c)) { cur++; c = c.AddDays(-1); }
+        return (rec, cur);
+    }
+
+    public async Task<GlobalMapDto> GetGlobalAsync(Guid viewerId)
+    {
+        var today = DateTime.UtcNow.Date;
+        var users = await _db.Users.AsNoTracking()
+            .Where(u => !u.IsGuest || u.Id == viewerId)
+            .Select(u => new { u.Id, u.Nickname, u.AvatarUrl, u.GraphColor, u.ReferredByUserId, u.Xp, u.CreatedAt })
+            .ToListAsync();
+        var clans = await _db.ClanMembers.AsNoTracking()
+            .Select(m => new { m.UserId, m.ClanId, m.Clan.Name, m.Clan.Color })
+            .ToDictionaryAsync(m => m.UserId);
+
+        var lastTask = await _db.Tasks.AsNoTracking().Where(t => t.IsCompleted && t.CompletedAt != null)
+            .GroupBy(t => t.UserId).Select(g => new { g.Key, Last = g.Max(t => t.CompletedAt!.Value), N = g.Count() })
+            .ToDictionaryAsync(x => x.Key);
+        var lastHabit = await _db.HabitCompletions.AsNoTracking()
+            .GroupBy(c => c.UserId).Select(g => new { g.Key, Last = g.Max(c => c.CompletedAt), N = g.Count() })
+            .ToDictionaryAsync(x => x.Key);
+
+        var list = new List<GlobalUserDto>();
+        long totalXp = 0;
+        int totalTasks = 0, totalHabits = 0;
+        var firstDay = today;
+        foreach (var u in users)
+        {
+            clans.TryGetValue(u.Id, out var clan);
+            lastTask.TryGetValue(u.Id, out var lt);
+            lastHabit.TryGetValue(u.Id, out var lh);
+            var last = new[] { lt?.Last, lh?.Last }.Where(x => x != null).Select(x => x!.Value.Date).DefaultIfEmpty(u.CreatedAt.Date).Max();
+            var created = u.CreatedAt.Date;
+            if (created < firstDay && u.Id != viewerId) firstDay = created;
+            list.Add(new GlobalUserDto(
+                u.Id, u.Nickname, u.AvatarUrl, clan?.Color ?? GraphPalette.Normalize(u.GraphColor), clan?.ClanId, clan?.Name, u.ReferredByUserId,
+                u.Xp, LevelCalculator.GetLevel(u.Xp), Math.Max(1, (today - created).Days + 1), Math.Max(0, (today - last).Days)));
+            totalXp += u.Xp;
+            totalTasks += lt?.N ?? 0;
+            totalHabits += lh?.N ?? 0;
         }
 
-        return new GraphResponse(nodes, links);
-    }
-
-    public async Task<object> GetUsersGraphAsync()
-    {
-        var nodes = await _db.Users
-            .AsNoTracking()
-            .Select(u => new GraphNodeDto(
-                $"user-{u.Id}", "user", u.Nickname, u.GraphColor, u.Xp, "circle"))
-            .ToListAsync();
-
-        return new { nodes };
-    }
-
-    private static string InterpolateColor(string hexColor, int xp)
-    {
-        var intensity = Math.Clamp(0.2 + (xp / 200.0) * 0.8, 0.2, 1.0);
-
-        if (!TryParseHex(hexColor, out var r, out var g, out var b))
-            return hexColor;
-
-        return $"#{(int)(r * intensity):X2}{(int)(g * intensity):X2}{(int)(b * intensity):X2}";
-    }
-
-    private static bool TryParseHex(string hex, out int r, out int g, out int b)
-    {
-        r = g = b = 0;
-        hex = hex.TrimStart('#');
-        if (hex.Length != 6) return false;
-        try
-        {
-            r = Convert.ToInt32(hex[..2], 16);
-            g = Convert.ToInt32(hex[2..4], 16);
-            b = Convert.ToInt32(hex[4..6], 16);
-            return true;
-        }
-        catch { return false; }
+        var stats = new GlobalStatsDto(totalXp, totalTasks, totalHabits, Math.Max(1, (today - firstDay).Days + 1));
+        return new GlobalMapDto(list, stats, D(today));
     }
 }

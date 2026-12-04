@@ -18,15 +18,36 @@ public class GraphController : ControllerBase
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    /// <summary>Граф активности текущего пользователя (узлы: user → месяцы → дни → задачи/привычки)</summary>
+    /// <summary>Мой граф: история выполненного, цвет и статистика для виджета</summary>
     [HttpGet("me")]
-    [ProducesResponseType(typeof(GraphResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMyGraph() =>
-        Ok(await _graph.GetPersonalGraphAsync(UserId));
+    [ProducesResponseType(typeof(PersonalGraphDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyGraph()
+    {
+        var g = await _graph.GetPersonalAsync(UserId);
+        return g == null ? NotFound() : Ok(g);
+    }
 
-    /// <summary>Граф всех пользователей (узлы: user)</summary>
-    [HttpGet("users")]
-    [ProducesResponseType(typeof(GraphResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetUsersGraph() =>
-        Ok(await _graph.GetUsersGraphAsync());
+    /// <summary>Граф другого пользователя (только участника своего клана)</summary>
+    [HttpGet("users/{id:guid}")]
+    [ProducesResponseType(typeof(PersonalGraphDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUserGraph(Guid id)
+    {
+        var r = await _graph.GetUserForViewerAsync(UserId, id);
+        if (r.Forbidden) return Forbid();
+        return r.Data == null ? NotFound() : Ok(r.Data);
+    }
+
+    /// <summary>Графы участников моего клана</summary>
+    [HttpGet("clan")]
+    [ProducesResponseType(typeof(ClanGraphDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetClanGraph()
+    {
+        var g = await _graph.GetClanAsync(UserId);
+        return g == null ? NoContent() : Ok(g);
+    }
+
+    /// <summary>Общая карта всех пользователей</summary>
+    [HttpGet("global")]
+    [ProducesResponseType(typeof(GlobalMapDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetGlobal() => Ok(await _graph.GetGlobalAsync(UserId));
 }
