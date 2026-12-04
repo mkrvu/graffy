@@ -89,6 +89,11 @@ builder.Services.AddScoped<IClanService, ClanService>();
 builder.Services.AddSingleton<INotificationService, NotificationService>();
 builder.Services.AddScoped<IBadgeAwardService, BadgeAwardService>();
 builder.Services.AddScoped<IAvatarStorage, LocalAvatarStorage>();
+builder.Services.AddScoped<IReferralService, ReferralService>();
+builder.Services.AddHostedService<GuestCleanupService>();
+
+if (int.TryParse(builder.Configuration["XP_LEVEL_STEP"], out var levelStep) && levelStep > 0)
+    LevelCalculator.Step = levelStep;
 
 var app = builder.Build();
 
@@ -101,6 +106,9 @@ using (var scope = app.Services.CreateScope())
     // EnsureCreated создаёт схему без миграций — удобно для dev.
     // Для production: dotnet ef migrations add InitialCreate && dotnet ef database update
     db.Database.EnsureCreated();
+    // Дотягиваем существующую базу до текущей модели (новые колонки и таблицы).
+    await SchemaUpgrader.UpgradeAsync(db);
+    await BackfillAsync(db);
 
     await DataSeeder.SeedAsync(db, config, badges);
 }
@@ -124,7 +132,16 @@ app.UseStaticFiles(new Microsoft.AspNetCore.Builder.StaticFileOptions
 });
 
 app.UseAuthentication();
+app.UseMiddleware<ActivityTrackingMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Разовые дозаполнения данных после обновления схемы. Идемпотентно.
+static async Task BackfillAsync(AppDbContext db)
+{
+    var noCode = await db.Users.Where(u => u.ReferralCode == null && !u.IsGuest).ToListAsync();
+    foreach (var u in noCode) u.ReferralCode = await UserBootstrap.UniqueReferralCodeAsync(db);
+    if (noCode.Count > 0) await db.SaveChangesAsync();
+}

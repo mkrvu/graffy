@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useHabitStore } from "@/stores/habitStore"
 import { useAuthStore } from "@/stores/authStore"
 import { XPBar } from "@/components/gamification/XPBar"
+import { GuestBanner } from "@/components/layout/GuestBanner"
 import { IconPlus } from "../tasks/_components/icons"
 import { HabitCard } from "./_components/HabitCard"
 
@@ -21,6 +22,7 @@ export default function HabitsPage() {
       {/* XP-бар — закреплён сверху */}
       {user && (
         <div className="sticky top-0 z-20 -mx-4 px-4 pt-5 pb-3 bg-app">
+          <GuestBanner />
           <XPBar user={user} />
         </div>
       )}

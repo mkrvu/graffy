@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { GraffLogo } from '../ui/GraffLogo'
 import { Checkbox } from '../ui/Checkbox'
 import { GradientButton } from '../ui/GradientButton'
+import { GuestEntry } from './GuestEntry'
+import { FundFooter } from '../layout/FundFooter'
 
 interface LoginScreenProps {
   onSubmit?: (data: { email: string; password: string; rememberMe: boolean }) => Promise<void>
@@ -82,6 +84,8 @@ export function LoginScreen({ onSubmit, isLoading = false, error }: LoginScreenP
 
               <OrDivider />
 
+              <GuestEntry />
+
               <div className="flex justify-center">
                 <p className="text-accent font-medium" style={{ fontSize: 14 }}>
                   <span className="text-primary">Нет аккаунта? </span>
@@ -93,6 +97,7 @@ export function LoginScreen({ onSubmit, isLoading = false, error }: LoginScreenP
             </div>
           </form>
         </div>
+        <FundFooter className="mt-auto" />
       </div>
     </div>
   )

@@ -8,6 +8,7 @@ import { useSphereStore } from "@/stores/sphereStore"
 import { useFilterStore, applyFilter } from "@/stores/filterStore"
 import { useAuthStore } from "@/stores/authStore"
 import { XPBar } from "@/components"
+import { GuestBanner } from "@/components/layout/GuestBanner"
 import { AddSectionSheet } from "./_components/AddSectionSheet"
 import { ConfirmSheet } from "./_components/ConfirmSheet"
 import { BoardTaskItem } from "./_components/BoardTaskItem"
@@ -289,6 +290,7 @@ export default function TasksPage() {
         className="fixed top-0 left-0 right-0 z-50 bg-app"
       >
         <div className="max-w-lg mx-auto pt-4 px-5 pb-2">
+          <GuestBanner />
           {user && <XPBar user={user} />}
         </div>
       </div>

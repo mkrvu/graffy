@@ -4,157 +4,137 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useAuthStore } from "@/stores/authStore"
 
+// Нижнее меню: Задачи · Привычки · [Граф] · Профиль. Только иконки, открытый раздел — фиолетовым.
+// Граф — главная функция: крупная кнопка по центру. Фон меню отличается от фона страницы.
+
 interface IconProps {
   active: boolean
 }
 
+const ON = "#9957FF"
+const OFF = "var(--nav-icon-off, #B6B2C2)"
+
 function TasksIcon({ active }: IconProps) {
-  const circleFill = active ? "rgba(153,87,255,0.45)" : "#E5E5E5"
-  const checkStroke = active ? "#9957FF" : "#A7A5A6"
   return (
-    <svg width="30.78" height="30.78" viewBox="0 0 30.78 30.78" fill="none">
-      <circle cx="15.39" cy="15.39" r="14.39" fill={circleFill} />
-      <path
-        d="M9.21 15.39 L13.5 19.31 L21.57 11.47"
-        stroke={checkStroke}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden>
+      <circle cx="15" cy="15" r="12.5" fill={active ? ON : OFF} />
+      <path d="M9.5 15.3l3.6 3.6 7.4-7.6" fill="none" stroke="var(--nav-solid)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
-function BoardIcon({ active }: IconProps) {
-  const color = active ? "#9957FF" : "#A7A5A6"
-  const bg = active ? "rgba(153,87,255,0.35)" : "#E5E5E5"
-  return (
-    <svg width="30.78" height="30.78" viewBox="0 0 30.78 30.78" fill="none">
-      {/* Three kanban columns */}
-      <rect x="2" y="6" width="7" height="19" rx="2" fill={bg} />
-      <rect x="12" y="6" width="7" height="13" rx="2" fill={color} />
-      <rect x="22" y="6" width="7" height="16" rx="2" fill={bg} />
-    </svg>
-  )
-}
-
+// Шестерёнка с галочкой.
 function HabitsIcon({ active }: IconProps) {
-  const light = active ? "rgba(153,87,255,0.35)" : "#E5E5E5"
-  const dark = active ? "#9957FF" : "#A7A5A6"
   return (
-    <svg width="30.78" height="30.78" viewBox="0 0 30.78 30.78" fill="none">
-      <path d="M7.535 1.49 L14.26 13.58 L0.81 13.58 Z" fill={dark} />
-      <rect x="16.56" y="0.82" width="13.42" height="13.42" rx="1.71" fill={light} />
-      <rect x="0.81" y="16.54" width="13.42" height="13.42" rx="1.71" fill={light} />
-      <circle cx="23.24" cy="23.25" r="6.71" fill={dark} />
+    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden>
+      <path
+        fill={active ? ON : OFF}
+        fillRule="evenodd"
+        d="M10.2 1.8h3.6l.6 2.9c.7.3 1.4.7 2 1.2l2.8-1 1.8 3.1-2.2 2c.1.7.1 1.4 0 2.1l2.2 2-1.8 3.1-2.8-1c-.6.5-1.3.9-2 1.2l-.6 2.9h-3.6l-.6-2.9c-.7-.3-1.4-.7-2-1.2l-2.8 1-1.8-3.1 2.2-2c-.1-.7-.1-1.4 0-2.1l-2.2-2 1.8-3.1 2.8 1c.6-.5 1.3-.9 2-1.2z"
+      />
+      <path d="M8.7 12.2l2.3 2.3 4.4-4.6" fill="none" stroke="var(--nav-solid)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 function GraphIcon({ active }: IconProps) {
-  const main = active ? "#9957FF" : "#A7A5A6"
-  const link = active ? "#CCABFF" : "#CFCDCE"
+  const fg = active ? "#fff" : "#fff"
   return (
-    <svg width="30.78" height="30.78" viewBox="0 0 30.78 30.78" fill="none">
-      <line x1="9.8" y1="13.3" x2="20.8" y2="8.1" stroke={link} strokeWidth="2" strokeLinecap="round" />
-      <line x1="9.8" y1="17.5" x2="20.8" y2="22.7" stroke={link} strokeWidth="2" strokeLinecap="round" />
-      <circle cx="25" cy="6" r="4.5" fill={main} />
-      <circle cx="25" cy="25" r="4.5" fill={main} />
-      <circle cx="5.5" cy="15.4" r="4.5" fill={main} />
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden>
+      <path d="M8 15L21 8M8 15l13 7" stroke={fg} strokeOpacity=".75" strokeWidth="2" />
+      <circle cx="22" cy="7" r="4" fill={fg} opacity=".8" />
+      <circle cx="7" cy="15" r="4.8" fill={fg} />
+      <circle cx="22" cy="23" r="4" fill={fg} opacity=".8" />
     </svg>
   )
 }
 
 function ProfileIcon({ active }: IconProps) {
   return (
-    <svg width="30.78" height="30.78" viewBox="0 0 30.78 30.78" fill="none">
-      <circle cx="15.78" cy="7.75" r="6.94" fill={active ? "rgba(153,87,255,0.45)" : "#E5E5E5"} />
-      <ellipse cx="15.39" cy="23.04" rx="10.8" ry="6.94" fill={active ? "#9957FF" : "#A7A5A6"} />
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden>
+      <circle cx="15" cy="9" r="6" fill={active ? ON : OFF} opacity=".6" />
+      <ellipse cx="15" cy="23" rx="10" ry="6" fill={active ? ON : OFF} />
     </svg>
   )
 }
 
 function AdminIcon({ active }: IconProps) {
-  const fill = active ? "rgba(153,87,255,0.45)" : "#E5E5E5"
-  const stroke = active ? "#9957FF" : "#A7A5A6"
   return (
-    <svg width="30.78" height="30.78" viewBox="0 0 30.78 30.78" fill="none">
-      <circle cx="15.39" cy="15.39" r="14.39" fill={fill} />
+    <svg width="28" height="28" viewBox="0 0 30 30" aria-hidden>
       <path
-        d="M15.39 6.5 L22 9.5 V15 C22 19.5 18.5 22.5 15.39 23.8 C12.28 22.5 8.78 19.5 8.78 15 V9.5 Z"
-        stroke={stroke}
-        strokeWidth="2"
-        strokeLinejoin="round"
-        fill="none"
+        d="M15 4l9 3.5V14c0 5.6-3.9 9.6-9 11.5C9.9 23.6 6 19.6 6 14V7.5z"
+        fill={active ? ON : OFF}
       />
+      <path d="M11 14.5l2.8 2.8 5.2-5.4" fill="none" stroke="var(--nav-solid)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
-const BASE_NAV_ITEMS = [
-  { href: "/tasks", Icon: TasksIcon },
-  { href: "/habits", Icon: HabitsIcon },
-  { href: "/graph", Icon: GraphIcon },
-  { href: "/profile", Icon: ProfileIcon },
-] as const
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/")
+}
+
+function NavLink({ href, label, Icon, pathname }: { href: string; label: string; Icon: (p: IconProps) => JSX.Element; pathname: string }) {
+  const active = isActive(pathname, href)
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className="flex-1 flex items-center justify-center h-full transition-transform active:scale-90"
+    >
+      <Icon active={active} />
+    </Link>
+  )
+}
 
 export function BottomNav() {
   const pathname = usePathname()
   const role = useAuthStore(s => s.user?.role)
-
-  const navItems =
-    role === "ADMIN"
-      ? [...BASE_NAV_ITEMS, { href: "/admin", Icon: AdminIcon } as const]
-      : BASE_NAV_ITEMS
-
-  const activeIndex = navItems.findIndex(({ href }) =>
-    pathname === href || pathname.startsWith(href + "/")
-  )
+  const graphActive = isActive(pathname, "/graph")
 
   return (
-    <nav className="fixed bottom-0 left-0 shrink-0 right-0 z-40 px-3 pb-3 safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 safe-area-bottom pointer-events-none">
       <div
-        className="mx-auto relative flex items-center bg-bg"
+        className="mx-auto relative flex items-center pointer-events-auto"
         style={{
-          maxWidth: 386,
-          height: 65.14,
-          borderRadius: 24,
-          paddingTop: 6.57,
-          paddingBottom: 6.57,
-          paddingLeft: 6.57,
-          paddingRight: 6.57,
+          maxWidth: 400,
+          height: 64,
+          borderRadius: 22,
+          background: "var(--nav-solid)",
+          boxShadow: "0 6px 18px rgba(60,30,120,.10), inset 0 -1px 0 var(--nav-border)",
         }}
       >
-        {/* Перепрыгивающий задний фон активного пункта */}
-        {activeIndex >= 0 && (
-          <span
-            aria-hidden
-            className="absolute pointer-events-none"
-            style={{
-              top: 6.57,
-              bottom: 6.57,
-              left: 6.57,
-              width: `calc((100% - 13.14px) / ${navItems.length})`,
-              transform: `translateX(${activeIndex * 100}%)`,
-              borderRadius: 19.71,
-              background: "rgba(153, 87, 255, 0.25)",
-              transition: "transform 320ms cubic-bezier(0.4, 0, 0.2, 1)",
-            }}
-          />
-        )}
+        <div className="flex flex-1 h-full">
+          <NavLink href="/tasks" label="Задачи" Icon={TasksIcon} pathname={pathname} />
+          <NavLink href="/habits" label="Привычки" Icon={HabitsIcon} pathname={pathname} />
+        </div>
 
-        {navItems.map(({ href, Icon }, i) => {
-          const active = i === activeIndex
-          return (
-            <Link
-              key={href}
-              href={href}
-              className="relative z-10 flex-1 h-full flex items-center justify-center"
-            >
-              <Icon active={active} />
-            </Link>
-          )
-        })}
+        <div className="relative flex items-center justify-center" style={{ width: 84 }}>
+          <Link
+            href="/graph"
+            aria-label="Граф"
+            aria-current={graphActive ? "page" : undefined}
+            className="absolute flex items-center justify-center transition-transform active:scale-90"
+            style={{
+              top: -26,
+              width: 64,
+              height: 64,
+              borderRadius: 22,
+              background: graphActive ? "linear-gradient(135deg,#B98CFF,#7C35F5)" : "linear-gradient(135deg,#D4B9FF,#9B5BFE)",
+              boxShadow: graphActive
+                ? "0 10px 24px rgba(124,53,245,.45), 0 0 0 5px var(--bg)"
+                : "0 8px 20px rgba(153,87,255,.30), 0 0 0 5px var(--bg)",
+            }}
+          >
+            <GraphIcon active={graphActive} />
+          </Link>
+        </div>
+
+        <div className="flex flex-1 h-full">
+          <NavLink href="/profile" label="Профиль" Icon={ProfileIcon} pathname={pathname} />
+          {role === "ADMIN" && <NavLink href="/admin" label="Админ-панель" Icon={AdminIcon} pathname={pathname} />}
+        </div>
       </div>
     </nav>
   )

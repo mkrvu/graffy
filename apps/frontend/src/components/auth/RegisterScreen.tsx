@@ -5,10 +5,11 @@ import Link from "next/link"
 import { GraffLogo } from "../ui/GraffLogo"
 import { Checkbox } from "../ui/Checkbox"
 import { GradientButton } from "../ui/GradientButton"
+import { GuestEntry } from "./GuestEntry"
+import { FundFooter } from "../layout/FundFooter"
 
 type FormValues = {
   email: string
-  nickname: string
   password: string
   confirm: string
   rememberMe: boolean
@@ -16,7 +17,7 @@ type FormValues = {
 }
 
 interface RegisterScreenProps {
-  onSubmit?: (data: { email: string; nickname: string; password: string; rememberMe: boolean }) => Promise<void>
+  onSubmit?: (data: { email: string; password: string; rememberMe: boolean }) => Promise<void>
   isLoading?: boolean
   error?: string | null
 }
@@ -34,7 +35,7 @@ export function RegisterScreen({ onSubmit, isLoading = false, error }: RegisterS
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     mode: "onChange",
-    defaultValues: { email: "", nickname: "", password: "", confirm: "", rememberMe: true, acceptTerms: false },
+    defaultValues: { email: "", password: "", confirm: "", rememberMe: true, acceptTerms: false },
   })
 
   const acceptTerms = watch("acceptTerms")
@@ -42,7 +43,7 @@ export function RegisterScreen({ onSubmit, isLoading = false, error }: RegisterS
 
   const onFormSubmit = async (values: FormValues) => {
     try {
-      await onSubmit?.({ email: values.email, nickname: values.nickname, password: values.password, rememberMe: values.rememberMe })
+      await onSubmit?.({ email: values.email, password: values.password, rememberMe: values.rememberMe })
     } catch (e: unknown) {
       const err = e as { response?: { data?: { error?: string } } }
       setError("root", { message: err?.response?.data?.error ?? "Ошибка регистрации" })
@@ -90,26 +91,7 @@ export function RegisterScreen({ onSubmit, isLoading = false, error }: RegisterS
                 style={{ fontSize: 15.1 }}
               />
               {errors.email && <p className="text-red-400 text-xs px-2">{errors.email.message}</p>}
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <input
-                {...register("nickname", {
-                  required: "Введите никнейм",
-                  minLength: { value: 5, message: "Минимум 5 символов" },
-                  maxLength: { value: 20, message: "Максимум 20 символов" },
-                  pattern: {
-                    value: /^[a-z]+$/,
-                    message: "Только маленькие латинские буквы, без цифр и спецсимволов",
-                  },
-                })}
-                placeholder="@username"
-                className={inputClass}
-                style={{ fontSize: 15.1 }}
-              />
-              {errors.nickname && (
-                <p className="text-red-500 text-sm font-semibold px-2">⚠ {errors.nickname.message}</p>
-              )}
+              <p className="text-tertiary text-xs px-2">Никнейм придумаем за вас — его можно сменить в профиле</p>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -166,6 +148,8 @@ export function RegisterScreen({ onSubmit, isLoading = false, error }: RegisterS
 
               <OrDivider />
 
+              <GuestEntry />
+
               <div className="flex justify-center">
                 <p className="text-accent font-medium" style={{ fontSize: 14 }}>
                   <span className="text-primary">Уже есть аккаунт? </span>
@@ -177,6 +161,7 @@ export function RegisterScreen({ onSubmit, isLoading = false, error }: RegisterS
             </div>
           </form>
         </div>
+        <FundFooter className="mt-auto" />
       </div>
     </div>
   )

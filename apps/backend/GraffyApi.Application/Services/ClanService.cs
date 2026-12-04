@@ -32,7 +32,7 @@ public interface IClanService
 
 public class ClanService : IClanService
 {
-    public const int MemberLimit = 4;
+    public const int MemberLimit = 50;
 
     private static readonly HashSet<string> AllowedColors = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -54,8 +54,11 @@ public class ClanService : IClanService
         if (nicknameError != null) return ServiceResult<ClanDto>.Failure(nicknameError);
 
         var color = (request.Color ?? string.Empty).Trim();
-        if (!AllowedColors.Contains(color))
+        if (!AllowedColors.Contains(color) && !GraphPalette.IsAllowed(color))
             return ServiceResult<ClanDto>.Failure("Недопустимый цвет клана");
+
+        if (await _db.Users.AnyAsync(u => u.Id == userId && u.IsGuest))
+            return ServiceResult<ClanDto>.Failure("Кланы недоступны в гостевом режиме");
 
         var alreadyInClan = await _db.ClanMembers.AnyAsync(m => m.UserId == userId);
         if (alreadyInClan)
@@ -141,6 +144,9 @@ public class ClanService : IClanService
     {
         var clan = await _db.Clans.FirstOrDefaultAsync(c => c.InviteToken == token);
         if (clan == null) return ServiceResult<ClanDetailsDto>.NotFound();
+
+        if (await _db.Users.AnyAsync(u => u.Id == userId && u.IsGuest))
+            return ServiceResult<ClanDetailsDto>.Failure("Кланы недоступны в гостевом режиме");
 
         var alreadyInSome = await _db.ClanMembers.AnyAsync(m => m.UserId == userId);
         if (alreadyInSome) return ServiceResult<ClanDetailsDto>.Failure("Вы уже состоите в клане");
@@ -264,7 +270,7 @@ public class ClanService : IClanService
         if (request.Color != null)
         {
             var color = request.Color.Trim();
-            if (!AllowedColors.Contains(color))
+            if (!AllowedColors.Contains(color) && !GraphPalette.IsAllowed(color))
                 return ServiceResult.Failure("Недопустимый цвет клана");
             clan.Color = color;
         }

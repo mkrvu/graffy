@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Clan> Clans => Set<Clan>();
     public DbSet<ClanMember> ClanMembers => Set<ClanMember>();
+    public DbSet<UserActivityDay> UserActivityDays => Set<UserActivityDay>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +34,19 @@ public class AppDbContext : DbContext
             e.Property(u => u.Bio).HasMaxLength(500);
             e.Property(u => u.City).HasMaxLength(100);
             e.Property(u => u.GraphColor).HasMaxLength(7);
+            e.Property(u => u.Name).HasMaxLength(40);
+            e.Property(u => u.CoverUrl).HasMaxLength(512);
+            e.Property(u => u.ReferralCode).HasMaxLength(16);
+            e.HasIndex(u => u.ReferralCode).IsUnique();
+        });
+
+        modelBuilder.Entity<UserActivityDay>(e =>
+        {
+            e.HasKey(a => new { a.UserId, a.Day });
+            e.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<TaskItem>(e =>

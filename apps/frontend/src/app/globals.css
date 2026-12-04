@@ -23,6 +23,10 @@
   --accent: #9957ff;
   --accent-light: #ccabff;
   --accent-muted: rgba(153, 87, 255, 0.25);
+  --accent-soft: #f3ecff;
+  --lilac: #e5d5ff;
+  --nav-solid: #f3eefc;
+  --grid-line: rgba(0, 0, 0, 0.055);
 
   /* UI chrome */
   --border: rgba(0, 0, 0, 0.12);
@@ -48,18 +52,18 @@
 
 [data-theme="dark"] {
   /* Backgrounds */
-  --bg: #282828;
-  --bg-secondary: #1e1e1e;
+  --bg: #1b1a21;
+  --bg-secondary: #111015;
 
   /* Text */
-  --fg: #ffffff;
-  --fg-secondary: #e0e0e0;
-  --fg-tertiary: #a7a5a6;
+  --fg: #f2f0f7;
+  --fg-secondary: #d9d6e2;
+  --fg-tertiary: #8f8c9b;
 
   /* Cards / Inputs */
-  --card-bg: #282828;
-  --card-bg-2: #323232;
-  --input-bg: #282828;
+  --card-bg: #1b1a21;
+  --card-bg-2: #26242e;
+  --input-bg: #1b1a21;
   --input-border: #a7a5a6;
   --input-border-focus: #9957ff;
 
@@ -67,6 +71,10 @@
   --accent: #9957ff;
   --accent-light: #ccabff;
   --accent-muted: rgba(153, 87, 255, 0.25);
+  --accent-soft: #2a2140;
+  --lilac: #3a2b5c;
+  --nav-solid: #25222e;
+  --grid-line: rgba(255, 255, 255, 0.055);
   --nav-button-bg: #e5d5ff; /* UI chrome */
   --border: rgba(255, 255, 255, 0.08);
   --divider: #9093a6;

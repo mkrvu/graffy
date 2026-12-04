@@ -26,6 +26,12 @@ export interface User {
   bio?: string
   city?: string
   createdAt: string
+  name?: string
+  coverUrl?: string
+  graphColor?: string
+  darkTheme?: boolean
+  isGuest?: boolean
+  referralCode?: string
 }
 
 export interface Task {
@@ -143,6 +149,12 @@ export interface AuthResponse {
     xpInLevel: number
     xpForLevel: number
     progressPercent: number
+    name?: string
+    coverUrl?: string
+    darkTheme?: boolean
+    isGuest?: boolean
+    referralCode?: string
+    createdAt?: string
   }
 }
 

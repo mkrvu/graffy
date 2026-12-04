@@ -18,6 +18,16 @@ public class User
     public UserRole Role { get; set; } = UserRole.User;
     public Guid? ReferredByUserId { get; set; }
 
+    // Отображаемое имя (никнейм — отдельно, уникальный).
+    public string? Name { get; set; }
+    public string? CoverUrl { get; set; }
+    public bool DarkTheme { get; set; }
+    // Гостевой аккаунт: демо-данные, удаляется при выходе и автоматически через сутки.
+    public bool IsGuest { get; set; }
+    public DateTime? LastActiveAt { get; set; }
+    // Код реферальной ссылки (graffy.ru/register?ref=CODE).
+    public string? ReferralCode { get; set; }
+
     public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
     public ICollection<TaskSection> TaskSections { get; set; } = new List<TaskSection>();
     public ICollection<Habit> Habits { get; set; } = new List<Habit>();

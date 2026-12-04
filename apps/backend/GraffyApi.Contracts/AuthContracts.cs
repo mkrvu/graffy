@@ -1,6 +1,6 @@
 namespace GraffyApi.Contracts;
 
-public record RegisterRequest(string Email, string Password, string Nickname);
+public record RegisterRequest(string Email, string Password, string? Nickname = null, string? ReferralCode = null);
 
 public record LoginRequest(string Email, string Password);
 
@@ -25,5 +25,11 @@ public record UserDto(
     int Level,
     int XpInLevel,
     int XpForLevel,
-    int ProgressPercent
+    int ProgressPercent,
+    string? Name = null,
+    string? CoverUrl = null,
+    bool DarkTheme = false,
+    bool IsGuest = false,
+    string? ReferralCode = null,
+    DateTime? CreatedAt = null
 );

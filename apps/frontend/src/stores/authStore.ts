@@ -11,7 +11,8 @@ interface AuthState {
   isLoading: boolean
   error: string | null
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>
-  register: (email: string, password: string, nickname?: string, rememberMe?: boolean) => Promise<void>
+  register: (email: string, password: string, rememberMe?: boolean, referralCode?: string) => Promise<void>
+  guest: () => Promise<void>
   logout: () => Promise<void>
   fetchUser: () => Promise<void>
   updateUser: (user: User) => void
@@ -32,7 +33,13 @@ function mapUser(dto: AuthResponse["user"]): User {
     xpForLevel: dto.xpForLevel,
     progressPercent: dto.progressPercent,
     role: dto.role.toUpperCase() as User["role"],
-    createdAt: "",
+    createdAt: dto.createdAt ?? "",
+    name: dto.name ?? undefined,
+    coverUrl: dto.coverUrl ?? undefined,
+    graphColor: dto.graphColor,
+    darkTheme: dto.darkTheme ?? false,
+    isGuest: dto.isGuest ?? false,
+    referralCode: dto.referralCode ?? undefined,
   }
 }
 
@@ -66,10 +73,10 @@ export const useAuthStore = create<AuthState>(set => ({
     }
   },
 
-  register: async (email, password, nickname, rememberMe = true) => {
+  register: async (email, password, rememberMe = true, referralCode) => {
     set({ isLoading: true, error: null })
     try {
-      const { data } = await api.post<AuthResponse>("/auth/register", { email, password, nickname })
+      const { data } = await api.post<AuthResponse>("/auth/register", { email, password, referralCode })
       tokenStorage.save(data.accessToken, data.refreshToken, rememberMe)
       resetUserStores()
       set({
@@ -78,6 +85,20 @@ export const useAuthStore = create<AuthState>(set => ({
         isInitialized: true,
         isLoading: false,
       })
+    } catch (err) {
+      set({ error: getError(err), isLoading: false })
+      throw err
+    }
+  },
+
+  // Гость: временный аккаунт с демо-данными. Токены — только на сессию браузера.
+  guest: async () => {
+    set({ isLoading: true, error: null })
+    try {
+      const { data } = await api.post<AuthResponse>("/auth/guest")
+      tokenStorage.save(data.accessToken, data.refreshToken, false)
+      resetUserStores()
+      set({ user: mapUser(data.user), isAuthenticated: true, isInitialized: true, isLoading: false })
     } catch (err) {
       set({ error: getError(err), isLoading: false })
       throw err

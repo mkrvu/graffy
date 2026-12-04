@@ -45,7 +45,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <>
-      <main className="pb-20 max-w-lg mx-auto">{children}</main>
+      <main className="pb-28 max-w-lg mx-auto">{children}</main>
       <BottomNav />
       <ToastHost />
     </>

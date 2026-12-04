@@ -37,6 +37,11 @@ public class AuthController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Гостевой вход: временный аккаунт с демо-данными, удаляется при выходе и через сутки</summary>
+    [HttpPost("guest")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Guest() => Ok(await _auth.GuestAsync());
+
     /// <summary>Обновить access-токен по refresh-токену</summary>
     [HttpPost("refresh")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]

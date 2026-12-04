@@ -7,8 +7,9 @@ export function middleware(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get("refresh_token")?.value)
   const { pathname } = request.nextUrl
 
+  // Главная — публичный лендинг (обязателен для отчёта в Фонд); залогиненных сразу в приложение.
   if (pathname === "/") {
-    return NextResponse.redirect(new URL(hasSession ? "/tasks" : "/login", request.url))
+    return hasSession ? NextResponse.redirect(new URL("/tasks", request.url)) : NextResponse.next()
   }
 
   if (hasSession && AUTH_PAGES.has(pathname)) {
