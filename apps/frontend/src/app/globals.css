@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+.theme-light {
   /* Backgrounds */
   --bg: #ffffff;
   --bg-secondary: #f5f3ff;

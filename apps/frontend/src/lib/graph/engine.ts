@@ -20,6 +20,8 @@ export interface EngineOptions {
   // Отступы при «вписывании» графа: сверху виджет, снизу навигация.
   padTop?: number
   padBottom?: number
+  // "modifier": колесо масштабирует только с Ctrl/⌘ (и щипком тачпада), иначе прокручивает страницу.
+  wheel?: "always" | "modifier"
 }
 
 const hx = (h: string) => {
@@ -106,6 +108,7 @@ export class GraphEngine {
     this.global = !model.draggable
     const byId = new Map<string, N>()
     const nodes: N[] = []
+    const singleUser = model.nodes.filter(x => x.t === "u").length === 1
     model.nodes.forEach((g, i) => {
       const c = cache.pos.get(g.id)
       const p = g.p ? byId.get(g.p) : undefined
@@ -122,7 +125,7 @@ export class GraphEngine {
       }
       n.h = 1
       n.nb = new Set([n.id])
-      n.pinned = (n.t === "u" && !this.global && !model.nodes.some(x => x.t === "c")) || n.t === "c"
+      n.pinned = (n.t === "u" && !this.global && singleUser) || n.t === "c"
       byId.set(n.id, n)
       nodes.push(n)
       if (g.img && !this.imgs.has(g.img)) {
@@ -556,6 +559,7 @@ export class GraphEngine {
     }
     const leave = () => { if (this.hover) { this.hover = null; this.dirty = true } }
     const wheel = (e: WheelEvent) => {
+      if (this.opt.wheel === "modifier" && !e.ctrlKey && !e.metaKey) return
       e.preventDefault()
       const p = pos(e)
       this.zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)))

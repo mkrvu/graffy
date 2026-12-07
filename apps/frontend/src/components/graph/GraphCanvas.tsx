@@ -16,11 +16,13 @@ interface Props {
   emptyText?: string
   padTop?: number
   padBottom?: number
+  wheel?: "always" | "modifier"
+  bg?: string
   onSelect?: (n: GNode | null) => void
 }
 
 const GraphCanvas = forwardRef<GraphCanvasHandle, Props>(function GraphCanvas(
-  { model, cacheKey, dark, emptyText, padTop, padBottom, onSelect },
+  { model, cacheKey, dark, emptyText, padTop, padBottom, wheel, bg, onSelect },
   ref,
 ) {
   const cv = useRef<HTMLCanvasElement>(null)
@@ -32,8 +34,9 @@ const GraphCanvas = forwardRef<GraphCanvasHandle, Props>(function GraphCanvas(
     if (!cv.current) return
     const e = new GraphEngine(cv.current, cacheKey, {
       dark,
-      bg: dark ? "#1b1a21" : "#ffffff",
+      bg: bg ?? (dark ? "#1b1a21" : "#ffffff"),
       emptyText,
+      wheel,
       padTop,
       padBottom,
       onSelect: n => sel.current?.(n),
@@ -47,8 +50,8 @@ const GraphCanvas = forwardRef<GraphCanvasHandle, Props>(function GraphCanvas(
   }, [cacheKey])
 
   useEffect(() => {
-    eng.current?.setOptions({ dark, bg: dark ? "#1b1a21" : "#ffffff", emptyText, padTop, padBottom })
-  }, [dark, emptyText, padTop, padBottom])
+    eng.current?.setOptions({ dark, bg: bg ?? (dark ? "#1b1a21" : "#ffffff"), emptyText, padTop, padBottom, wheel })
+  }, [dark, bg, emptyText, padTop, padBottom, wheel])
 
   useEffect(() => {
     if (model) eng.current?.setModel(model)
